@@ -105,8 +105,7 @@ O arquivo `data/postal-codes.csv` deve conter as colunas:
 cep,latitude,longitude
 ```
 
-O repositório inclui uma amostra de ~200 CEPs para teste.
-Para produção, substitua pelo dataset completo do [CEP Aberto](https://www.cepaberto.com/).
+A base de CEPs foi extraída de [Maahzuka/database-CEPS](https://github.com/Maahzuka/database-CEPS) (dados dos Correios com latitude/longitude por município). O repositório inclui uma amostra para teste; para produção, use o dataset completo ou outras fontes como [CEP Aberto](https://www.cepaberto.com/).
 
 ## Cache
 
