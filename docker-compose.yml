@@ -1,0 +1,16 @@
+services:
+  api:
+    build: .
+    container_name: desafio-cep-api
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./logs:/app/logs
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+      - LOGS_DIR=/app/logs
+      - TELEMETRY_LOG_PATH=/app/logs/telemetry.jsonl
+      - CSV_PATH=/app/data/postal-codes.csv
+      - CACHE_TTL_MS=3600000
+    restart: always
