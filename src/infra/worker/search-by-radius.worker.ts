@@ -1,6 +1,5 @@
 import { parentPort, workerData } from 'worker_threads';
 import { readFileSync } from 'fs';
-import { join } from 'path';
 
 const RADIUS_EARTH_KM = 6371;
 
@@ -33,33 +32,82 @@ interface Row {
   lon: number;
 }
 
-function parseCsvLine(line: string): Row | null {
-  const normalized = line.replace(/^\s+|\s+$/g, '');
-  if (!normalized || normalized.startsWith('postalCode')) return null;
-  const parts = normalized.split(',').map((p) => p.replace(/^\s+|\s+$/g, ''));
-  if (parts.length < 3) return null;
-  const lat = parseFloat(parts[1]);
-  const lon = parseFloat(parts[2]);
-  if (Number.isNaN(lat) || Number.isNaN(lon)) return null;
-  return { postalCode: parts[0], lat, lon };
+const CEP_HEADERS = ['cep', 'postalcode', 'postal_code', 'codigo_postal'];
+const LAT_HEADERS = ['latitude', 'lat'];
+const LON_HEADERS = ['longitude', 'lon', 'lng', 'long'];
+
+function parseCsvValue(val: string): string {
+  const t = val.replace(/^\s+|\s+$/g, '');
+  if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) {
+    return t.slice(1, -1).replace(/^\s+|\s+$/g, '');
+  }
+  return t;
+}
+
+function parseCsvLine(line: string): string[] {
+  const out: string[] = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') {
+      inQuotes = !inQuotes;
+    } else if (!inQuotes && (c === ',' || c === ';')) {
+      out.push(parseCsvValue(cur));
+      cur = '';
+    } else {
+      cur += c;
+    }
+  }
+  out.push(parseCsvValue(cur));
+  return out;
+}
+
+function findColumnIndex(headers: string[], aliases: string[]): number {
+  const h = headers.map((x) => x.replace(/\s/g, '').toLowerCase());
+  for (const a of aliases) {
+    const i = h.indexOf(a.toLowerCase());
+    if (i >= 0) return i;
+  }
+  return -1;
+}
+
+function loadCsvRows(csvPath: string): { rows: Row[]; headerLine: boolean } {
+  const content = readFileSync(csvPath, 'utf-8');
+  const lines = content.split(/\r?\n/).filter((l) => l.length > 0);
+  if (lines.length === 0) return { rows: [], headerLine: false };
+
+  const firstParts = parseCsvLine(lines[0]);
+  const cepIdx = findColumnIndex(firstParts, CEP_HEADERS);
+  const latIdx = findColumnIndex(firstParts, LAT_HEADERS);
+  const lonIdx = findColumnIndex(firstParts, LON_HEADERS);
+  const hasHeader = cepIdx >= 0 && latIdx >= 0 && lonIdx >= 0;
+
+  const start = hasHeader ? 1 : 0;
+  const rows: Row[] = [];
+
+  for (let i = start; i < lines.length; i++) {
+    const parts = parseCsvLine(lines[i]);
+    const cep = (hasHeader ? parts[cepIdx] : parts[0])?.replace(/\D/g, '') ?? '';
+    const lat = parseFloat((hasHeader ? parts[latIdx] : parts[1]) ?? '');
+    const lon = parseFloat((hasHeader ? parts[lonIdx] : parts[2]) ?? '');
+    if (cep.length >= 8 && !Number.isNaN(lat) && !Number.isNaN(lon)) {
+      rows.push({
+        postalCode: cep.length === 8 ? `${cep.slice(0, 5)}-${cep.slice(5)}` : cep,
+        lat,
+        lon,
+      });
+    }
+  }
+  return { rows, headerLine: hasHeader };
 }
 
 function run() {
   try {
     const { csvPath, originPostalCode, radiusKm } = workerData as WorkerInput;
-    const content = readFileSync(csvPath, 'utf-8');
-    const lines = content.split(/\r?\n/);
-    const rows: Row[] = [];
-    let origin: Row | null = null;
-
-    for (const line of lines) {
-      const row = parseCsvLine(line);
-      if (!row) continue;
-      rows.push(row);
-      if (row.postalCode.replace(/\D/g, '') === originPostalCode.replace(/\D/g, '')) {
-        origin = row;
-      }
-    }
+    const { rows } = loadCsvRows(csvPath);
+    const originNorm = originPostalCode.replace(/\D/g, '');
+    const origin = rows.find((r) => r.postalCode.replace(/\D/g, '') === originNorm);
 
     if (!origin) {
       parentPort!.postMessage({ error: 'ORIGIN_NOT_FOUND', postalCodes: [] });
