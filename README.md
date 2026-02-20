@@ -15,11 +15,15 @@ npm install
 
 ## Variáveis de ambiente
 
-Todas as variáveis são **obrigatórias**. Copie o exemplo e ajuste os valores:
+Há um **único ponto de entrada** para configuração: o módulo `infra/config`, que carrega o `.env` (via dotenv) e valida as variáveis com **env-var**. Não há valores default — todas as variáveis são obrigatórias e a aplicação falha na subida se alguma estiver ausente ou inválida.
+
+Crie o `.env` a partir do exemplo e defina todos os valores:
 
 ```bash
 cp .env.example .env
 ```
+
+Edite o `.env` com os valores desejados.
 
 | Variável | Descrição | Exemplo |
 |----------|-----------|---------|
@@ -33,7 +37,7 @@ cp .env.example .env
 
 ## Executar
 
-Defina as variáveis de ambiente (por exemplo via `.env`) antes de subir a API.
+Certifique-se de ter o `.env` criado e preenchido antes de subir a API.
 
 ### Desenvolvimento
 ```bash
@@ -133,6 +137,7 @@ src/
 │   └── repositories/               # Contrato do repositório (CEPs, coordenadas)
 ├── application/                    # Use case SearchByRadius (usa cache + repo)
 ├── infra/
+│   ├── config/                     # Único ponto de env: dotenv + env-var (sem default)
 │   ├── cache/                      # InMemoryCacheManager (CEPs conhecidos)
 │   ├── repositories/               # CsvPostalCodeRepository (worker threads)
 │   ├── worker/                     # search-by-radius, get-coordinates
