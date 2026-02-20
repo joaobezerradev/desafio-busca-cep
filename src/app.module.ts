@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
-import { PostalCodeModule } from './presentation/postal-code/postal-code.module';
-import { PageModule } from './presentation/page/page.module';
+import { PageModule, PostalCodeModule } from './presentation';
 
 @Module({
   imports: [PostalCodeModule, PageModule],

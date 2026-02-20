@@ -5,7 +5,7 @@ import {
   BadRequestException,
   NotFoundException,
 } from '@nestjs/common';
-import { SearchByRadiusUseCase } from '../../application/search-by-radius.use-case';
+import { SearchByRadiusUseCase } from '../../application';
 
 @Controller('postal-codes')
 export class PostalCodeController {
@@ -26,7 +26,10 @@ export class PostalCodeController {
     }
 
     try {
-      const list = await this.searchByRadiusUseCase.execute(String(cep).trim(), radiusNum);
+      const list = await this.searchByRadiusUseCase.execute({
+      originPostalCode: String(cep).trim(),
+      radiusKm: radiusNum,
+    });
       return { ceps: list };
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'UNKNOWN';
