@@ -1,5 +1,5 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { join } from 'path';
@@ -24,6 +24,6 @@ async function bootstrap() {
   app.setViewEngine('ejs');
 
   await app.listen(3000);
-  console.log('API running on http://localhost:3000');
+  Logger.log( 'API running on http://localhost:3000', 'NestApplication');
 }
 bootstrap();
