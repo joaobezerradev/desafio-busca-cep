@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= title %></title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 480px; margin: 2rem auto; padding: 0 1rem; }
+    label { display: block; margin-top: 1rem; font-weight: 600; }
+    input { width: 100%; padding: 0.5rem; box-sizing: border-box; }
+    button { margin-top: 1rem; padding: 0.5rem 1rem; cursor: pointer; }
+    #result { margin-top: 1.5rem; }
+    #result ul { list-style: none; padding: 0; }
+    #result li { padding: 0.25rem 0; border-bottom: 1px solid #eee; }
+    .error { color: #c00; }
+  </style>
+</head>
+<body>
+  <h1><%= title %></h1>
+  <label for="cep">CEP de origem</label>
+  <input id="cep" type="text" placeholder="01001-000" value="<%= defaultCep %>" />
+  <label for="raioKm">Raio (km)</label>
+  <input id="raioKm" type="number" min="0.1" step="0.1" placeholder="5" value="<%= defaultRaio %>" />
+  <button id="search">Buscar</button>
+  <div id="result"></div>
+
+  <script>
+    const API = window.location.origin;
+    document.getElementById('search').onclick = async () => {
+      const cep = document.getElementById('cep').value.trim();
+      const raioKm = document.getElementById('raioKm').value.trim();
+      const result = document.getElementById('result');
+      result.innerHTML = 'Carregando...';
+      try {
+        const res = await fetch(API + '/postal-codes/search-by-radius?cep=' + encodeURIComponent(cep) + '&raioKm=' + encodeURIComponent(raioKm));
+        const data = await res.json();
+        if (!res.ok) {
+          result.innerHTML = '<p class="error">' + (data.message || res.statusText) + '</p>';
+          return;
+        }
+        const list = data.ceps || [];
+        result.innerHTML = list.length
+          ? '<p>CEPs no raio (' + list.length + '):</p><ul>' + list.map(c => '<li>' + c + '</li>').join('') + '</ul>'
+          : '<p>Nenhum CEP neste raio.</p>';
+      } catch (e) {
+        result.innerHTML = '<p class="error">Erro: ' + e.message + '</p>';
+      }
+    };
+  </script>
+</body>
+</html>

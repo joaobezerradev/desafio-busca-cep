@@ -15,6 +15,7 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.0",
     "csv-parse": "^5.5.3",
+    "ejs": "^4.0.1",
     "piscina": "^4.6.1",
     "reflect-metadata": "^0.1.13",
     "rxjs": "^7.8.1"
