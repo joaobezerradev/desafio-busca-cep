@@ -1,9 +1,8 @@
 import { Global, Module } from '@nestjs/common';
-import { getEnvConfig } from './env';
-
+import { configProviders, TOKENS } from '../ioc';
 @Global()
 @Module({
-  providers: [{ provide: 'APP_CONFIG', useFactory: getEnvConfig }],
-  exports: ['APP_CONFIG'],
+    providers: [...configProviders],
+    exports: [TOKENS.AppConfig],
 })
-export class ConfigModule {}
+export class ConfigModule { }

@@ -1,21 +1,9 @@
 import { Module } from '@nestjs/common';
-import { SearchByRadiusUseCase } from '../../application';
-import { InMemoryCacheManager } from '../../infra/cache';
-import { CsvPostalCodeRepository } from '../../infra/repositories';
+import { infraProviders, applicationProviders } from '../../infra/ioc';
 import { PostalCodeController } from './postal-code.controller';
 
 @Module({
-  controllers: [PostalCodeController],
-  providers: [
-    {
-      provide: 'IPostalCodeRepository',
-      useClass: CsvPostalCodeRepository,
-    },
-    {
-      provide: 'ICacheManager',
-      useClass: InMemoryCacheManager,
-    },
-    SearchByRadiusUseCase,
-  ],
+    controllers: [PostalCodeController],
+    providers: [...infraProviders, ...applicationProviders],
 })
-export class PostalCodeModule {}
+export class PostalCodeModule { }

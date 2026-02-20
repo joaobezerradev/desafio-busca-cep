@@ -1,16 +1,10 @@
 import { Module } from '@nestjs/common';
-import { APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule } from './infra/config';
-import { TelemetryInterceptor } from './infra/telemetry';
+import { globalProviders } from './infra/ioc';
 import { PageModule, PostalCodeModule } from './presentation';
 
 @Module({
-  imports: [ConfigModule, PostalCodeModule, PageModule],
-  providers: [
-    {
-      provide: APP_INTERCEPTOR,
-      useClass: TelemetryInterceptor,
-    },
-  ],
+    imports: [ConfigModule, PostalCodeModule, PageModule],
+    providers: [...globalProviders],
 })
-export class AppModule {}
+export class AppModule { }
