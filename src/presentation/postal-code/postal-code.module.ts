@@ -1,8 +1,7 @@
 import { Module } from '@nestjs/common';
-import { APP_INTERCEPTOR } from '@nestjs/core';
 import { SearchByRadiusUseCase } from '../../application';
+import { InMemoryCacheManager } from '../../infra/cache';
 import { CsvPostalCodeRepository } from '../../infra/repositories';
-import { TelemetryInterceptor } from '../../infra/telemetry';
 import { PostalCodeController } from './postal-code.controller';
 
 @Module({
@@ -12,11 +11,11 @@ import { PostalCodeController } from './postal-code.controller';
       provide: 'IPostalCodeRepository',
       useClass: CsvPostalCodeRepository,
     },
-    SearchByRadiusUseCase,
     {
-      provide: APP_INTERCEPTOR,
-      useClass: TelemetryInterceptor,
+      provide: 'ICacheManager',
+      useClass: InMemoryCacheManager,
     },
+    SearchByRadiusUseCase,
   ],
 })
 export class PostalCodeModule {}
