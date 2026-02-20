@@ -40,8 +40,8 @@
         }
         const list = data.ceps || [];
         result.innerHTML = list.length
-          ? '<p>CEPs no raio (' + list.length + '):</p><ul>' + list.map(c => '<li>' + c + '</li>').join('') + '</ul>'
-          : '<p>Nenhum CEP neste raio.</p>';
+          ? '<p>CEPs encontrados (' + list.length + '):</p><ul>' + list.map(c => '<li>' + c + '</li>').join('') + '</ul>'
+          : '<p>Nenhum CEP encontrado neste raio.</p>';
       } catch (e) {
         result.innerHTML = '<p class="error">Erro: ' + e.message + '</p>';
       }
