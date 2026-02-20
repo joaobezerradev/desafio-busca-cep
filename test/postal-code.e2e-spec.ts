@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { join } from 'path';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -14,6 +14,12 @@ describe('PostalCode API (e2e)', () => {
     }).compile();
 
     const nestApp = moduleFixture.createNestApplication<NestExpressApplication>();
+    nestApp.useGlobalPipes(
+      new ValidationPipe({
+        transform: true,
+        whitelist: true,
+      }),
+    );
     nestApp.setBaseViewsDir(join(process.cwd(), 'views'));
     nestApp.setViewEngine('ejs');
     app = nestApp;
