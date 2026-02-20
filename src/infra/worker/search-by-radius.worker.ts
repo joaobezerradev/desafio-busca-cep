@@ -4,18 +4,18 @@ import { readFileSync } from 'fs';
 const RADIUS_EARTH_KM = 6371;
 
 function haversineKm(
-  lat1: number,
-  lon1: number,
-  lat2: number,
-  lon2: number,
+  latitude1: number,
+  longitude1: number,
+  latitude2: number,
+  longitude2: number,
 ): number {
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const deltaLatitude = ((latitude2 - latitude1) * Math.PI) / 180;
+  const deltaLongitude = ((longitude2 - longitude1) * Math.PI) / 180;
   const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) ** 2;
+    Math.sin(deltaLatitude / 2) ** 2 +
+    Math.cos((latitude1 * Math.PI) / 180) *
+      Math.cos((latitude2 * Math.PI) / 180) *
+      Math.sin(deltaLongitude / 2) ** 2;
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return RADIUS_EARTH_KM * c;
 }
@@ -28,8 +28,8 @@ interface WorkerInput {
 
 interface Row {
   postalCode: string;
-  lat: number;
-  lon: number;
+  latitude: number;
+  longitude: number;
 }
 
 const CEP_HEADERS = ['cep', 'postalcode', 'postal_code', 'codigo_postal'];
@@ -89,13 +89,13 @@ function loadCsvRows(csvPath: string): { rows: Row[]; headerLine: boolean } {
   for (let i = start; i < lines.length; i++) {
     const parts = parseCsvLine(lines[i]);
     const cep = (hasHeader ? parts[cepIdx] : parts[0])?.replace(/\D/g, '') ?? '';
-    const lat = parseFloat((hasHeader ? parts[latIdx] : parts[1]) ?? '');
-    const lon = parseFloat((hasHeader ? parts[lonIdx] : parts[2]) ?? '');
-    if (cep.length >= 8 && !Number.isNaN(lat) && !Number.isNaN(lon)) {
+    const latitude = parseFloat((hasHeader ? parts[latIdx] : parts[1]) ?? '');
+    const longitude = parseFloat((hasHeader ? parts[lonIdx] : parts[2]) ?? '');
+    if (cep.length >= 8 && !Number.isNaN(latitude) && !Number.isNaN(longitude)) {
       rows.push({
         postalCode: cep.length === 8 ? `${cep.slice(0, 5)}-${cep.slice(5)}` : cep,
-        lat,
-        lon,
+        latitude,
+        longitude,
       });
     }
   }
@@ -116,8 +116,13 @@ function run() {
 
     const within: string[] = [];
     for (const row of rows) {
-      const dist = haversineKm(origin.lat, origin.lon, row.lat, row.lon);
-      if (dist <= radiusKm) within.push(row.postalCode);
+      const distanceKm = haversineKm(
+        origin.latitude,
+        origin.longitude,
+        row.latitude,
+        row.longitude,
+      );
+      if (distanceKm <= radiusKm) within.push(row.postalCode);
     }
 
     parentPort!.postMessage({ postalCodes: within });

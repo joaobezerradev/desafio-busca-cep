@@ -1,15 +1,21 @@
 import { parentPort, workerData } from 'worker_threads';
 import { readFileSync } from 'fs';
 
-function parseCsvLine(line: string): { postalCode: string; lat: number; lon: number } | null {
+interface CsvRow {
+  postalCode: string;
+  latitude: number;
+  longitude: number;
+}
+
+function parseCsvLine(line: string): CsvRow | null {
   const normalized = line.replace(/^\s+|\s+$/g, '');
   if (!normalized || normalized.startsWith('postalCode')) return null;
   const parts = normalized.split(',').map((p) => p.replace(/^\s+|\s+$/g, ''));
   if (parts.length < 3) return null;
-  const lat = parseFloat(parts[1]);
-  const lon = parseFloat(parts[2]);
-  if (Number.isNaN(lat) || Number.isNaN(lon)) return null;
-  return { postalCode: parts[0], lat, lon };
+  const latitude = parseFloat(parts[1]);
+  const longitude = parseFloat(parts[2]);
+  if (Number.isNaN(latitude) || Number.isNaN(longitude)) return null;
+  return { postalCode: parts[0], latitude, longitude };
 }
 
 function run() {
@@ -22,7 +28,10 @@ function run() {
       const row = parseCsvLine(line);
       if (!row) continue;
       if (row.postalCode.replace(/\D/g, '') === target) {
-        parentPort!.postMessage({ lat: row.lat, lon: row.lon });
+        parentPort!.postMessage({
+          latitude: row.latitude,
+          longitude: row.longitude,
+        });
         return;
       }
     }
