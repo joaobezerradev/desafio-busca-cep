@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 
 const env = require('env-var');
 
@@ -8,7 +8,6 @@ export type AppConfig = {
   logsDir: string;
   telemetryLogPath: string;
   csvPath: string;
-  workerDir: string;
   cacheTtlMs: number;
 };
 
@@ -20,7 +19,6 @@ export function getEnvConfig(): AppConfig {
     logsDir,
     telemetryLogPath: env.get('TELEMETRY_LOG_PATH').asString(),
     csvPath: env.get('CSV_PATH').asString(),
-    workerDir: env.get('WORKER_DIR').asString(),
     cacheTtlMs: env.get('CACHE_TTL_MS').asIntPositive(),
   };
 }

@@ -32,7 +32,6 @@ Edite o `.env` com os valores desejados.
 | `LOGS_DIR` | Pasta onde os logs são gravados | `./logs` |
 | `TELEMETRY_LOG_PATH` | Caminho completo do arquivo de telemetria (JSONL) | `./logs/telemetry.jsonl` |
 | `CSV_PATH` | Caminho do CSV de CEPs (colunas: cep, latitude, longitude) | `./data/postal-codes.csv` |
-| `WORKER_DIR` | Pasta dos workers compilados (.js) | `./dist/infra/worker` |
 | `CACHE_TTL_MS` | TTL do cache de busca em milissegundos | `3600000` (1 hora) |
 
 ## Executar

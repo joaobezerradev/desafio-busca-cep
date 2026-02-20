@@ -5,5 +5,4 @@ process.env.NODE_ENV = 'test';
 process.env.LOGS_DIR = path.join(cwd, 'logs');
 process.env.TELEMETRY_LOG_PATH = path.join(cwd, 'logs', 'telemetry.jsonl');
 process.env.CSV_PATH = path.join(cwd, 'data', 'postal-codes.csv');
-process.env.WORKER_DIR = path.join(cwd, 'dist', 'infra', 'worker');
 process.env.CACHE_TTL_MS = '3600000';
