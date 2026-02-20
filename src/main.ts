@@ -1,14 +1,27 @@
 import { NestFactory } from '@nestjs/core';
+import { ValidationPipe } from '@nestjs/common';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { join } from 'path';
-import { NestExpressApplication } from '@nestjs/platform-express';
-import { mkdir } from 'fs/promises';
+import { mkdirSync } from 'fs';
 
 async function bootstrap() {
-  await mkdir(join(process.cwd(), 'logs'), { recursive: true });
+  mkdirSync(join(process.cwd(), 'logs'), { recursive: true });
+
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
   app.enableCors();
-  app.useStaticAssets(join(process.cwd(), 'public'));
-  await app.listen(process.env.PORT ?? 3000);
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      transform: true,
+      whitelist: true,
+    }),
+  );
+
+  app.useStaticAssets(join(__dirname, '..', 'public'));
+
+  await app.listen(3000);
+  console.log('API running on http://localhost:3000');
 }
 bootstrap();
