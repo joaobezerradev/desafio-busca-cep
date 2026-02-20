@@ -28,6 +28,39 @@ npm run start:prod
 
 A API estará disponível em `http://localhost:3000`.
 
+## Fluxo da aplicação
+
+1. O usuário informa CEP e raio (km) na página HTML (`GET /`).
+2. A API valida os dados recebidos (CEP obrigatório e válido, raio positivo).
+3. A API calcula a área geográfica com base no raio (origem + raio em km).
+4. A API busca os CEPs dentro do raio informado (haversine em worker thread).
+5. A API retorna um JSON com os CEPs encontrados (`{ "ceps": ["...", ...] }`).
+6. A página HTML exibe os resultados em lista.
+
+## Requisitos funcionais
+
+### Endpoint HTTP
+`GET /postal-codes/search-by-radius` recebe:
+- **cep** (string) — CEP de origem
+- **raioKm** (number) — raio em quilômetros
+
+### Retorno esperado
+- Lista de CEPs localizados dentro do raio informado
+- Resposta em formato JSON: `{ "ceps": ["...", ...] }`
+
+### Tratamento de erros
+A API retorna erros adequados para:
+- **CEP inválido** — `400 Bad Request` (ausente ou formato inválido)
+- **CEP inexistente na base** — `404 Not Found`
+- **Parâmetros inválidos** — `400 Bad Request` (ex.: raioKm ausente, negativo ou não numérico)
+
+## Requisitos técnicos
+
+- **Não bloquear o event loop** — Leitura do CSV e cálculo haversine rodam em **worker threads** (`search-by-radius.worker`, `get-coordinates.worker`). O thread principal só agenda trabalho e espera o resultado de forma assíncrona; nenhuma operação síncrona pesada na requisição.
+- **Múltiplas requisições simultâneas** — Cada requisição dispara seu próprio worker; não há fila global nem lock. O NestJS trata requisições de forma concorrente por padrão.
+- **Escrita eficiente e assíncrona** — Telemetria usa `appendFile` (fs/promises) em modo fire-and-forget (sem `await`), com `.catch()` para não propagar erro. A resposta ao cliente não espera a escrita no disco.
+- **Código organizado e bem estruturado** — Camadas: **domain** (contratos), **application** (use cases), **infra** (repositório CSV, workers, telemetria), **presentation** (controllers, DTOs). Barrels por módulo e validação via DTO.
+
 ## Testar o endpoint
 
 ### Via navegador
@@ -35,27 +68,19 @@ Acesse `http://localhost:3000` para usar a interface HTML.
 
 ### Via curl
 ```bash
-curl "http://localhost:3000/cep/busca?cep=01310100&raioKm=5"
+curl "http://localhost:3000/postal-codes/search-by-radius?cep=01310-100&raioKm=5"
 ```
 
 ### Resposta esperada
 ```json
 {
-  "cep": "01310100",
-  "raioKm": 5,
-  "total": 42,
-  "ceps": ["01001000", "01002000", "..."]
+  "ceps": ["01310-100", "01310-200", "..."]
 }
 ```
 
-### Erros tratados
-- `400 Bad Request` — CEP inválido ou parâmetros fora do intervalo
-- `404 Not Found` — CEP não encontrado na base de dados
-- `422 Unprocessable Entity` — falha na validação do DTO
-
 ## Base de dados
 
-O arquivo `data/ceps.csv` deve conter as colunas:
+O arquivo `data/postal-codes.csv` deve conter as colunas:
 ```
 cep,latitude,longitude
 ```
@@ -63,34 +88,37 @@ cep,latitude,longitude
 O repositório inclui uma amostra de ~200 CEPs para teste.
 Para produção, substitua pelo dataset completo do [CEP Aberto](https://www.cepaberto.com/).
 
+## Cache
+
+Resultados de busca por CEP + raio são cacheados em memória (CEPs conhecidos). O TTL padrão é **1 hora** — os dados de CEP mudam raramente, então 1h reduz chamadas aos workers sem risco relevante de dados desatualizados. Para ajustar: `CACHE_TTL_MS` (milissegundos), por exemplo `CACHE_TTL_MS=300000` para 5 minutos.
+
 ## Telemetria
 
-Cada requisição gera uma entrada JSON em `logs/telemetry.log`:
+Ao executar a API, cada requisição gera uma linha em **`logs/telemetry.jsonl`** (pasta criada na subida do app; o arquivo é criado na primeira requisição).
+
+Exemplo de linha (JSON por linha):
 ```json
-{
-  "timestamp": "2026-02-20T12:00:00.000Z",
-  "method": "GET",
-  "url": "/cep/busca?cep=01310100&raioKm=5",
-  "durationMs": 12,
-  "memory": { "heapUsedMB": "45.23", "heapTotalMB": "62.00", "rssMB": "88.10" },
-  "cpu": { "userMs": "8.00", "systemMs": "1.20" },
-  "error": null
-}
+{"timestamp":"2026-02-20T12:00:00.000Z","method":"GET","url":"/postal-codes/search-by-radius?cep=01310-100&raioKm=5","statusCode":200,"executionTimeMs":37,"memory":{"heapUsedMb":18.97,"rssMb":104.09},"cpu":{"userUs":35575,"systemUs":3251}}
 ```
+
+Para ver o log: rode a API, faça uma requisição (navegador ou curl) e abra `logs/telemetry.jsonl`.
 
 ## Arquitetura
 
 ```
 src/
-├── main.ts                          # Bootstrap NestJS
-├── app.module.ts                    # Módulo raiz
-├── cep/
-│   ├── cep.module.ts
-│   ├── cep.controller.ts            # GET /cep/busca
-│   ├── cep.service.ts               # Carga do CSV + índice espacial
-│   └── dto/search-cep.dto.ts        # Validação de entrada
-├── telemetry/
-│   └── telemetry.interceptor.ts     # Log assíncrono por requisição
-└── workers/
-    └── radius.worker.js             # Worker thread — cálculo haversine
+├── main.ts
+├── app.module.ts
+├── domain/
+│   ├── cache/                      # ICacheManager (get/set com TTL opcional)
+│   └── repositories/               # Contrato do repositório (CEPs, coordenadas)
+├── application/                    # Use case SearchByRadius (usa cache + repo)
+├── infra/
+│   ├── cache/                      # InMemoryCacheManager (CEPs conhecidos)
+│   ├── repositories/               # CsvPostalCodeRepository (worker threads)
+│   ├── worker/                     # search-by-radius, get-coordinates
+│   └── telemetry/                  # Interceptor — log JSON por requisição
+└── presentation/
+    ├── postal-code/                # GET /postal-codes/search-by-radius
+    └── page/                       # GET / — página HTML de busca
 ```
