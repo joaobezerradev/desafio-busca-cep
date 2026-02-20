@@ -13,7 +13,27 @@ API para busca de CEPs dentro de um raio geográfico, construída com NestJS.
 npm install
 ```
 
+## Variáveis de ambiente
+
+Todas as variáveis são **obrigatórias**. Copie o exemplo e ajuste os valores:
+
+```bash
+cp .env.example .env
+```
+
+| Variável | Descrição | Exemplo |
+|----------|-----------|---------|
+| `PORT` | Porta HTTP da API | `3000` |
+| `NODE_ENV` | Ambiente de execução | `development` ou `production` |
+| `LOGS_DIR` | Pasta onde os logs são gravados | `./logs` |
+| `TELEMETRY_LOG_PATH` | Caminho completo do arquivo de telemetria (JSONL) | `./logs/telemetry.jsonl` |
+| `CSV_PATH` | Caminho do CSV de CEPs (colunas: cep, latitude, longitude) | `./data/postal-codes.csv` |
+| `WORKER_DIR` | Pasta dos workers compilados (.js) | `./dist/infra/worker` |
+| `CACHE_TTL_MS` | TTL do cache de busca em milissegundos | `3600000` (1 hora) |
+
 ## Executar
+
+Defina as variáveis de ambiente (por exemplo via `.env`) antes de subir a API.
 
 ### Desenvolvimento
 ```bash
@@ -90,7 +110,7 @@ Para produção, substitua pelo dataset completo do [CEP Aberto](https://www.cep
 
 ## Cache
 
-Resultados de busca por CEP + raio são cacheados em memória (CEPs conhecidos). O TTL padrão é **1 hora** — os dados de CEP mudam raramente, então 1h reduz chamadas aos workers sem risco relevante de dados desatualizados. Para ajustar: `CACHE_TTL_MS` (milissegundos), por exemplo `CACHE_TTL_MS=300000` para 5 minutos.
+Resultados de busca por CEP + raio são cacheados em memória (CEPs conhecidos). O TTL é definido pela variável `CACHE_TTL_MS` (milissegundos); por exemplo `3600000` para 1 hora ou `300000` para 5 minutos.
 
 ## Telemetria
 
