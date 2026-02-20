@@ -5,12 +5,13 @@ import {
   SearchByRadiusParams,
 } from '../../domain/ports/postal-code-repository.port';
 
-const CSV_PATH = join(process.cwd(), 'data', 'postal-codes.csv');
+const CSV_PATH = process.env.CSV_PATH ?? join(process.cwd(), 'data', 'postal-codes.csv');
+const WORKER_DIR = process.env.WORKER_DIR ?? join(__dirname, '..', 'worker');
 
 export class CsvPostalCodeRepository implements IPostalCodeRepository {
   async findWithinRadius(params: SearchByRadiusParams): Promise<string[]> {
     return new Promise((resolve, reject) => {
-      const workerPath = join(__dirname, '..', 'worker', 'search-by-radius.worker.js');
+      const workerPath = join(WORKER_DIR, 'search-by-radius.worker.js');
       const worker = new Worker(workerPath, {
         workerData: {
           csvPath: CSV_PATH,
@@ -41,7 +42,7 @@ export class CsvPostalCodeRepository implements IPostalCodeRepository {
 
   async getCoordinates(postalCode: string): Promise<{ lat: number; lon: number } | null> {
     return new Promise((resolve, reject) => {
-      const workerPath = join(__dirname, '..', 'worker', 'get-coordinates.worker.js');
+      const workerPath = join(WORKER_DIR, 'get-coordinates.worker.js');
       const worker = new Worker(workerPath, {
         workerData: { csvPath: CSV_PATH, postalCode },
       });
