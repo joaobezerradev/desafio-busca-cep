@@ -1,22 +1,27 @@
+import { Inject } from '@nestjs/common';
 import { Worker } from 'worker_threads';
-import { join } from 'path';
+import { resolve } from 'path';
 import {
   IPostalCodeRepository,
   PostalCodeRepository,
 } from '../../domain/repositories';
+import type { AppConfig } from '../config';
 
-const CSV_PATH = process.env.CSV_PATH ?? join(process.cwd(), 'data', 'postal-codes.csv');
-const WORKER_DIR = process.env.WORKER_DIR ?? join(__dirname, '..', 'worker');
+function toAbsoluteWorkerPath(workerDir: string, filename: string): string {
+  return resolve(process.cwd(), workerDir, filename);
+}
 
 export class CsvPostalCodeRepository implements IPostalCodeRepository {
+  constructor(@Inject('APP_CONFIG') private readonly config: AppConfig) {}
+
   async findWithinRadius(
     params: PostalCodeRepository.SearchByRadiusParams,
   ): Promise<string[]> {
     return new Promise((resolve, reject) => {
-      const workerPath = join(WORKER_DIR, 'search-by-radius.worker.js');
+      const workerPath = toAbsoluteWorkerPath(this.config.workerDir, 'search-by-radius.worker.js');
       const worker = new Worker(workerPath, {
         workerData: {
-          csvPath: CSV_PATH,
+          csvPath: this.config.csvPath,
           originPostalCode: params.originPostalCode,
           radiusKm: params.radiusKm,
         },
@@ -48,9 +53,9 @@ export class CsvPostalCodeRepository implements IPostalCodeRepository {
     params: PostalCodeRepository.GetByPostalCodeParams,
   ): Promise<PostalCodeRepository.Coordinates | null> {
     return new Promise((resolve, reject) => {
-      const workerPath = join(WORKER_DIR, 'get-coordinates.worker.js');
+      const workerPath = toAbsoluteWorkerPath(this.config.workerDir, 'get-coordinates.worker.js');
       const worker = new Worker(workerPath, {
-        workerData: { csvPath: CSV_PATH, postalCode: params.postalCode },
+        workerData: { csvPath: this.config.csvPath, postalCode: params.postalCode },
       });
 
       worker.on(

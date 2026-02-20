@@ -3,15 +3,20 @@ import {
   NestInterceptor,
   ExecutionContext,
   CallHandler,
+  Inject,
 } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { appendFile } from 'fs/promises';
-import { join } from 'path';
+import type { AppConfig } from '../config';
 
 @Injectable()
 export class TelemetryInterceptor implements NestInterceptor {
-  private logPath = join(process.cwd(), 'logs', 'telemetry.jsonl');
+  constructor(@Inject('APP_CONFIG') private readonly config: AppConfig) {}
+
+  private get logPath(): string {
+    return this.config.telemetryLogPath;
+  }
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const start = Date.now();

@@ -1,4 +1,6 @@
-import env from 'env-var';
+require('dotenv').config();
+
+const env = require('env-var');
 
 export type AppConfig = {
   port: number;

@@ -4,14 +4,7 @@ import {
   IPostalCodeRepository,
   PostalCodeRepository,
 } from '../domain/repositories';
-
-const DEFAULT_CACHE_TTL_MS = 60 * 60 * 1000;
-const CACHE_TTL_MS = (() => {
-  const v = process.env.CACHE_TTL_MS;
-  if (v === undefined || v === '') return DEFAULT_CACHE_TTL_MS;
-  const n = parseInt(v, 10);
-  return Number.isFinite(n) && n > 0 ? n : DEFAULT_CACHE_TTL_MS;
-})();
+import type { AppConfig } from '../infra/config';
 
 function normalizePostalCode(raw: string): string {
   const digits = raw.replace(/\D/g, '');
@@ -27,6 +20,7 @@ export class SearchByRadiusUseCase {
   constructor(
     @Inject('IPostalCodeRepository') private readonly repository: IPostalCodeRepository,
     @Inject('ICacheManager') private readonly cache: ICacheManager,
+    @Inject('APP_CONFIG') private readonly config: AppConfig,
   ) {}
 
   async execute(params: PostalCodeRepository.SearchByRadiusParams): Promise<string[]> {
@@ -51,7 +45,7 @@ export class SearchByRadiusUseCase {
       originPostalCode: normalized,
       radiusKm: params.radiusKm,
     });
-    await this.cache.set({ key, value: list, ttlMs: CACHE_TTL_MS });
+    await this.cache.set({ key, value: list, ttlMs: this.config.cacheTtlMs });
     return list;
   }
 }
