@@ -1,61 +1,96 @@
-# Postal code search by radius
+# Desafio CEP API
 
-API that returns all postal codes (CEPs) within a given radius (km) from an origin postal code. Built with NestJS and Clean Architecture. Heavy work runs in worker threads so the main event loop is not blocked.
+API para busca de CEPs dentro de um raio geográfico, construída com NestJS.
 
-## Setup
+## Requisitos
 
-- Node.js 18+
-- Place a CSV at `data/postal-codes.csv` with header: `postalCode,latitude,longitude` (e.g. from CEP Aberto).
+- Node.js >= 18
+- npm >= 9
 
-## Install
+## Instalação
 
 ```bash
 npm install
 ```
 
-## Run
+## Executar
 
-```bash
-npm run build
-npm run start
-```
-
-Dev (watch):
-
+### Desenvolvimento
 ```bash
 npm run start:dev
 ```
 
-Server runs at `http://localhost:3000`.
-
-## Test the endpoint
-
-**Request**
-
-- Method: `GET`
-- URL: `http://localhost:3000/postal-codes/search-by-radius?cep=01310-100&raioKm=5`
-- Query: `cep` (string), `raioKm` (number, km)
-
-**Response**
-
-```json
-{ "postalCodes": ["01310-100", "01310-200", ...] }
+### Produção
+```bash
+npm run build
+npm run start:prod
 ```
 
-**Errors**
+A API estará disponível em `http://localhost:3000`.
 
-- `400` – Invalid `cep` or `raioKm`
-- `404` – Origin postal code not found in the database
+## Testar o endpoint
 
-You can also open `http://localhost:3000/index.html` to use the test page.
+### Via navegador
+Acesse `http://localhost:3000` para usar a interface HTML.
 
-## Telemetry
+### Via curl
+```bash
+curl "http://localhost:3000/cep/busca?cep=01310100&raioKm=5"
+```
 
-Each request is logged to `logs/telemetry.jsonl` (JSON lines) with:
+### Resposta esperada
+```json
+{
+  "cep": "01310100",
+  "raioKm": 5,
+  "total": 42,
+  "ceps": ["01001000", "01002000", "..."]
+}
+```
 
-- `executionTimeMs`
-- `memoryHeapUsedMb`, `memoryRssMb`
-- `cpuUserUs`, `cpuSystemUs`
-- `timestamp`, `method`, `url`
+### Erros tratados
+- `400 Bad Request` — CEP inválido ou parâmetros fora do intervalo
+- `404 Not Found` — CEP não encontrado na base de dados
+- `422 Unprocessable Entity` — falha na validação do DTO
 
-Logging is asynchronous and does not block the response.
+## Base de dados
+
+O arquivo `data/ceps.csv` deve conter as colunas:
+```
+cep,latitude,longitude
+```
+
+O repositório inclui uma amostra de ~200 CEPs para teste.
+Para produção, substitua pelo dataset completo do [CEP Aberto](https://www.cepaberto.com/).
+
+## Telemetria
+
+Cada requisição gera uma entrada JSON em `logs/telemetry.log`:
+```json
+{
+  "timestamp": "2026-02-20T12:00:00.000Z",
+  "method": "GET",
+  "url": "/cep/busca?cep=01310100&raioKm=5",
+  "durationMs": 12,
+  "memory": { "heapUsedMB": "45.23", "heapTotalMB": "62.00", "rssMB": "88.10" },
+  "cpu": { "userMs": "8.00", "systemMs": "1.20" },
+  "error": null
+}
+```
+
+## Arquitetura
+
+```
+src/
+├── main.ts                          # Bootstrap NestJS
+├── app.module.ts                    # Módulo raiz
+├── cep/
+│   ├── cep.module.ts
+│   ├── cep.controller.ts            # GET /cep/busca
+│   ├── cep.service.ts               # Carga do CSV + índice espacial
+│   └── dto/search-cep.dto.ts        # Validação de entrada
+├── telemetry/
+│   └── telemetry.interceptor.ts     # Log assíncrono por requisição
+└── workers/
+    └── radius.worker.js             # Worker thread — cálculo haversine
+```

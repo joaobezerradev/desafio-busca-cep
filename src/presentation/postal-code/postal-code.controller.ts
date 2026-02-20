@@ -27,17 +27,17 @@ export class PostalCodeController {
 
     try {
       const list = await this.searchByRadiusUseCase.execute(String(cep).trim(), radiusNum);
-      return { postalCodes: list };
+      return { ceps: list };
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'UNKNOWN';
       if (msg === 'INVALID_POSTAL_CODE') {
-        throw new BadRequestException({ code: 'INVALID_POSTAL_CODE', message: 'Invalid postal code format' });
+        throw new BadRequestException({ code: 'INVALID_POSTAL_CODE', message: 'CEP inválido' });
       }
       if (msg === 'INVALID_RADIUS') {
-        throw new BadRequestException({ code: 'INVALID_RADIUS', message: 'Invalid radius' });
+        throw new BadRequestException({ code: 'INVALID_RADIUS', message: 'raioKm inválido' });
       }
       if (msg === 'ORIGIN_NOT_FOUND') {
-        throw new NotFoundException({ code: 'ORIGIN_NOT_FOUND', message: 'Origin postal code not found in database' });
+        throw new NotFoundException({ code: 'ORIGIN_NOT_FOUND', message: 'CEP inexistente na base' });
       }
       throw err;
     }
